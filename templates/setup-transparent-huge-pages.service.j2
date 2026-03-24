@@ -1,0 +1,11 @@
+[Unit]
+Description=Setup Transparent Huge Pages (THP)
+DefaultDependencies=no
+After=sysinit.target local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'echo {{huge_pages_setting}} | tee /sys/kernel/mm/transparent_hugepage/enabled > /dev/null'
+
+[Install]
+WantedBy=basic.target

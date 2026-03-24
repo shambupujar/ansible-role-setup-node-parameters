@@ -1,0 +1,18 @@
+galaxy_info:
+  role_name: setup_node_parameters
+  author: shambupujar
+  description: Tunes Linux system parameters for optimal node performance
+  license: MIT
+  min_ansible_version: "2.9"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - focal
+        - jammy
+  galaxy_tags:
+    - system
+    - tuning
+    - performance
+    - linux
+
+dependencies: []

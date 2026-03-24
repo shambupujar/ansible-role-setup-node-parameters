@@ -1,0 +1,52 @@
+---
+- name: template out huge page setting service
+  template: src=setup-transparent-huge-pages.service.j2 dest=/etc/systemd/system/setup-transparent-huge-pages.service
+  notify:
+    - Restart huge page setting service
+
+- name: enable and start service
+  systemd:
+    enabled: true
+    name: setup-transparent-huge-pages
+    state: started
+    daemon_reload: true
+  changed_when: False
+  when: molecule_yml is not defined
+
+- name: check swapfile exists
+  shell: |
+    swapon --show | grep "/swapfile"
+  register: swapfile
+  changed_when: false
+  ignore_errors: true
+
+- name: setup swap file
+  shell: |
+    fallocate -l {{swap_size}} /swapfile
+    chmod 600 /swapfile
+    mkswap /swapfile
+    swapon /swapfile
+    cp /etc/fstab /etc/fstab_{{ansible_date_time.iso8601_basic_short}}.bak
+    echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+    sysctl vm.swappiness={{swappiness_factor}}
+    echo "vm.swappiness={{swappiness_factor}}" >> /etc/sysctl.conf
+    sysctl vm.vfs_cache_pressure={{cache_pressure_factor}}
+    echo "vm.vfs_cache_pressure={{cache_pressure_factor}}" >> /etc/sysctl.conf
+  when: swapfile.stdout == ""
+
+- name: Set system-wide open file limit
+  lineinfile:
+    path: /etc/security/limits.conf
+    line: "{{ item }}"
+    create: yes
+  with_items:
+    - "* soft nofile 65535"
+    - "* hard nofile 65535"
+
+- name: Set systemd default open file limit
+  lineinfile:
+    path: /etc/systemd/system.conf
+    regexp: '^#?DefaultLimitNOFILE='
+    line: 'DefaultLimitNOFILE=65535'
+  notify:
+    - Reload systemd

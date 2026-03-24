@@ -1,0 +1,9 @@
+---
+# handlers file for setup-node-parameters
+- name: Restart huge page setting service
+  service: name=setup-transparent-huge-pages state=restarted enabled=yes
+  when: molecule_yml is not defined
+
+- name: Reload systemd
+  systemd:
+    daemon_reload: yes
